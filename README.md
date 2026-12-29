@@ -82,14 +82,14 @@ A fluent explanation can still be wrong. Unfold does three things about that:
 
 ```mermaid
 flowchart LR
-    A[List every<br>changed file] --> B[Follow the flow,<br>start to end]
-    B --> C[Run the old code]
-    B --> D[Run the new code]
-    C --> E[Write the<br>explanation]
+    A["List every<br>changed file"] --> B["Follow the flow<br>from click to result"]
+    B --> C["Run the old code"]
+    B --> D["Run the new code"]
+    C --> E["Write the<br>explanation"]
     D --> E
-    E --> F{Links right?<br>All files named?}
+    E --> F{"Links right?<br>All files named?"}
     F -- no --> E
-    F -- yes --> G[Reply]
+    F -- yes --> G["Reply"]
 ```
 
 It is still an AI model writing the text. The script proves that a link points to the right line. It can't prove that the sentence around it is right.
