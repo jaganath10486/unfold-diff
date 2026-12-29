@@ -1,0 +1,12 @@
+{
+  "name": "unfold-diff",
+  "owner": { "name": "jaganath10486", "url": "https://github.com/jaganath10486" },
+  "metadata": { "description": "Unfold: understand a code change before you own it." },
+  "plugins": [
+    {
+      "name": "unfold-diff",
+      "source": "./",
+      "description": "Explains a code change flow by flow, with proof from running the old and the new code."
+    }
+  ]
+}

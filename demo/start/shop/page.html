@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Tiny shop</title>
+  <form id="cart">
+    <label>Tea <input name="tea" type="number" min="0" value="1" /></label>
+    <label>Mug <input name="mug" type="number" min="0" value="0" /></label>
+    <label>Kettle <input name="kettle" type="number" min="0" value="0" /></label>
+    <button>Total</button>
+    <output></output>
+  </form>
+  <script>
+    const form = document.querySelector('#cart');
+    const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+
+    async function showTotal(event) {
+      event.preventDefault();
+      const items = Object.fromEntries(['tea', 'mug', 'kettle'].map((name) => [name, Number(form[name].value)]));
+      const reply = await fetch('/api/total', { method: 'POST', body: JSON.stringify({ items }) });
+      const { total, shipping } = await reply.json();
+      form.querySelector('output').textContent = `${money(total)}, shipping ${money(shipping)}`;
+    }
+
+    form.addEventListener('submit', showTotal);
+  </script>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "unfold-diff",
+  "version": "1.0.0",
+  "description": "Explains a code change flow by flow, with proof from running the old and the new code.",
+  "author": { "name": "jaganath10486", "url": "https://github.com/jaganath10486" },
+  "homepage": "https://github.com/jaganath10486/unfold-diff",
+  "repository": "https://github.com/jaganath10486/unfold-diff",
+  "license": "MIT",
+  "keywords": ["git", "diff", "code-review", "explain", "learning"]
+}

@@ -1,0 +1,25 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index 67f7911..4a445b3 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -21,5 +21,5 @@ def total(items, code=""):
+     goods = goods_cost(items)
+     coupon = find_coupon(code, date.today())
+     off = discount(coupon, goods)
+-    shipping = shipping_cost(goods - off)
++    shipping = shipping_cost(goods)
+     return {"goods": goods, "off": off, "shipping": shipping, "total": goods - off + shipping, "coupon_ok": bool(coupon) or not code}
+diff --git a/test_cart.py b/test_cart.py
+index a42181d..d7dfb58 100644
+--- a/test_cart.py
++++ b/test_cart.py
+@@ -20,6 +20,9 @@ class Total(unittest.TestCase):
+         answer = total({"mug": 1}, "SPRING50")
+         self.assertEqual((answer["off"], answer["coupon_ok"]), (0, False))
+ 
++    def test_a_coupon_keeps_free_shipping(self):
++        self.assertEqual(total({"kettle": 1, "mug": 1}, "TEA10")["shipping"], 0)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

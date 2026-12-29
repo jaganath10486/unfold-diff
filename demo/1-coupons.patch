@@ -1,0 +1,120 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index ea2f6fd..67f7911 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -1,5 +1,9 @@
+ """What a cart costs. Money is in cents, as whole numbers."""
+ 
++from datetime import date
++
++from shop.coupons import discount, find_coupon
++
+ PRICES = {"tea": 450, "mug": 1200, "kettle": 3900}
+ SHIPPING = 500
+ FREE_SHIPPING_FROM = 5000
+@@ -13,7 +17,9 @@ def shipping_cost(amount):
+     return 0 if amount >= FREE_SHIPPING_FROM else SHIPPING
+ 
+ 
+-def total(items):
++def total(items, code=""):
+     goods = goods_cost(items)
+-    shipping = shipping_cost(goods)
+-    return {"goods": goods, "shipping": shipping, "total": goods + shipping}
++    coupon = find_coupon(code, date.today())
++    off = discount(coupon, goods)
++    shipping = shipping_cost(goods - off)
++    return {"goods": goods, "off": off, "shipping": shipping, "total": goods - off + shipping, "coupon_ok": bool(coupon) or not code}
+diff --git a/shop/coupons.py b/shop/coupons.py
+new file mode 100644
+index 0000000..be90f47
+--- /dev/null
++++ b/shop/coupons.py
+@@ -0,0 +1,20 @@
++"""Codes that take something off the goods."""
++
++from collections import namedtuple
++from datetime import date
++
++Coupon = namedtuple("Coupon", "percent up_to until")
++
++COUPONS = {
++    "TEA10": Coupon(percent=10, up_to=600, until=date(2099, 12, 31)),
++    "SPRING50": Coupon(percent=50, up_to=5000, until=date(2020, 5, 31)),
++}
++
++
++def find_coupon(code, today):
++    coupon = COUPONS.get(code.strip().upper())
++    return coupon if coupon and today <= coupon.until else None
++
++
++def discount(coupon, goods):
++    return min(goods * coupon.percent // 100, coupon.up_to) if coupon else 0
+diff --git a/shop/page.html b/shop/page.html
+index 7372c9c..aec90d2 100644
+--- a/shop/page.html
++++ b/shop/page.html
+@@ -6,7 +6,8 @@
+     <label>Tea <input name="tea" type="number" min="0" value="1" /></label>
+     <label>Mug <input name="mug" type="number" min="0" value="0" /></label>
+     <label>Kettle <input name="kettle" type="number" min="0" value="0" /></label>
+-    <button>Total</button>
++    <label>Coupon <input name="coupon" /></label>
++    <button>Show the total</button>
+     <output></output>
+   </form>
+   <script>
+@@ -16,9 +17,9 @@
+     async function showTotal(event) {
+       event.preventDefault();
+       const items = Object.fromEntries(['tea', 'mug', 'kettle'].map((name) => [name, Number(form[name].value)]));
+-      const reply = await fetch('/api/total', { method: 'POST', body: JSON.stringify({ items }) });
+-      const { total, shipping } = await reply.json();
+-      form.querySelector('output').textContent = `${money(total)}, shipping ${money(shipping)}`;
++      const reply = await fetch('/api/total', { method: 'POST', body: JSON.stringify({ items, coupon: form.coupon.value }) });
++      const { total, shipping, coupon_ok } = await reply.json();
++      form.querySelector('output').textContent = `${money(total)}, shipping ${money(shipping)}${coupon_ok ? '' : '. That coupon isn’t valid.'}`;
+     }
+ 
+     form.addEventListener('submit', showTotal);
+diff --git a/shop/server.py b/shop/server.py
+index 6b43b36..4498fe2 100644
+--- a/shop/server.py
++++ b/shop/server.py
+@@ -17,7 +17,7 @@ class Shop(BaseHTTPRequestHandler):
+         if self.path != "/api/total":
+             return self.reply(404, "application/json", b"{}")
+         cart = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+-        answer = total(cart["items"])
++        answer = total(cart["items"], cart.get("coupon", ""))
+         self.reply(200, "application/json", json.dumps(answer).encode())
+ 
+     def reply(self, status, kind, body):
+diff --git a/test_cart.py b/test_cart.py
+index 245f42e..a42181d 100644
+--- a/test_cart.py
++++ b/test_cart.py
+@@ -5,11 +5,21 @@ from shop.cart import total
+ 
+ class Total(unittest.TestCase):
+     def test_a_small_order_pays_for_shipping(self):
+-        self.assertEqual(total({"tea": 1}), {"goods": 450, "shipping": 500, "total": 950})
++        self.assertEqual(total({"tea": 1}), {"goods": 450, "off": 0, "shipping": 500, "total": 950, "coupon_ok": True})
+ 
+     def test_a_large_order_ships_free(self):
+         self.assertEqual(total({"kettle": 1, "mug": 1})["shipping"], 0)
+ 
++    def test_a_coupon_takes_its_percentage_off(self):
++        self.assertEqual(total({"mug": 1}, "tea10")["off"], 120)
++
++    def test_a_coupon_stops_at_its_limit(self):
++        self.assertEqual(total({"kettle": 2}, "TEA10")["off"], 600)
++
++    def test_an_old_coupon_takes_nothing_off(self):
++        answer = total({"mug": 1}, "SPRING50")
++        self.assertEqual((answer["off"], answer["coupon_ok"]), (0, False))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
